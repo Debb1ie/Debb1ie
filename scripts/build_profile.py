@@ -119,6 +119,7 @@ def fetch_stats():
         repositories(ownerAffiliations:OWNER, privacy:PUBLIC){totalCount}
         repositoriesContributedTo(includeUserRepositories:false, contributionTypes:[COMMIT,PULL_REQUEST,REPOSITORY]){totalCount}
         contributionsCollection{contributionYears totalCommitContributions restrictedContributionsCount
+          totalPullRequestContributions totalPullRequestReviewContributions totalIssueContributions totalRepositoryContributions
           contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}""", l=LOGIN)["user"]
     # stars across owned public repos, languages across owned public non-fork repos
     stars, langs, after = 0, {}, None
@@ -140,13 +141,17 @@ def fetch_stats():
     parts = " ".join(f'y{y}:contributionsCollection(from:"{y}-01-01T00:00:00Z", to:"{y}-12-31T23:59:59Z"){{contributionCalendar{{totalContributions}}}}' for y in years)
     per_year = gql(f'query($l:String!){{user(login:$l){{{parts}}}}}', l=LOGIN)["user"]
     all_time = sum(v["contributionCalendar"]["totalContributions"] for v in per_year.values())
+    years_tot = sorted((int(k[1:]), v["contributionCalendar"]["totalContributions"]) for k, v in per_year.items())
+    cc = u["contributionsCollection"]
 
     days = [(d["date"], d["contributionCount"]) for w in u["contributionsCollection"]["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
     return dict(
         name=u["name"], created=u["createdAt"][:10], followers=u["followers"]["totalCount"],
         repos=u["repositories"]["totalCount"], contributed=u["repositoriesContributedTo"]["totalCount"], stars=stars,
         year_total=u["contributionsCollection"]["contributionCalendar"]["totalContributions"],
-        all_time=all_time, days=days,
+        all_time=all_time, days=days, per_year=years_tot,
+        mix=dict(commits=cc["totalCommitContributions"], prs=cc["totalPullRequestContributions"], reviews=cc["totalPullRequestReviewContributions"],
+                 issues=cc["totalIssueContributions"], repos=cc["totalRepositoryContributions"], private=cc["restrictedContributionsCount"]),
         langs=sorted(((k, v[0], v[1]) for k, v in langs.items()), key=lambda t: -t[1]),
         generated=dt.datetime.now(dt.timezone.utc).strftime("%b %d, %Y · %H:%M UTC"),
     )
@@ -521,6 +526,159 @@ def build_city(S):
     write("city.svg", svg_doc(W, H, b, defs, style, f"Contribution city: {sum(counts):,} contributions in the last 365 days, one building per day"))
 
 
+# --------------------------------------------------------------------------- 4. ANALYTICS (charts)
+def bar_up(x, y, w, h, r=4):
+    """Vertical bar anchored to the baseline at y + h, rounded only at its data end."""
+    r = min(r, w / 2, h)
+    return f'M{x:.1f},{y + h:.1f}V{y + r:.1f}Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f}H{x + w - r:.1f}Q{x + w:.1f},{y:.1f} {x + w:.1f},{y + r:.1f}V{y + h:.1f}Z'
+
+
+def bar_right(x, y, w, h, r=4):
+    """Horizontal bar anchored at x, rounded only at its data end."""
+    r = min(r, h / 2, w)
+    return f'M{x:.1f},{y:.1f}H{x + w - r:.1f}Q{x + w:.1f},{y:.1f} {x + w:.1f},{y + r:.1f}V{y + h - r:.1f}Q{x + w:.1f},{y + h:.1f} {x + w - r:.1f},{y + h:.1f}H{x:.1f}Z'
+
+
+def nice_step(vmax, ticks=3):
+    raw = vmax / ticks
+    mag = 10 ** math.floor(math.log10(raw)) if raw > 0 else 1
+    for m in (1, 2, 2.5, 5, 10):
+        if raw <= m * mag:
+            return m * mag
+    return 10 * mag
+
+
+def panel(x, y, w, h, label, note=""):
+    out = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="rgba(245,243,239,0.025)" stroke="{LINE}"/>'
+           f'<text x="{x + 22}" y="{y + 32}" font-family="{MONO}" font-size="11.5" letter-spacing="1.8" fill="{DIM}">{esc(label.upper())}</text>')
+    if note:
+        out += f'<text x="{x + w - 22}" y="{y + 32}" font-family="{MONO}" font-size="11" fill="{FAINT}" text-anchor="end">{esc(note)}</text>'
+    return out
+
+
+def build_analytics(S):
+    W, H = 1200, 760
+    defs, frame = card_bg(W, H, uid="an", glow=VIOLET, glow2=CYAN)
+    b = frame
+    days = S["days"]
+    total = S["year_total"]
+    active = sum(1 for _, c in days if c)
+    cur, longest = streaks(days)
+    mix = S["mix"]
+
+    b += (f'<text x="40" y="52" font-family="{MONO}" font-weight="700" font-size="20" fill="{CYAN}">~/<tspan fill="{TEXT}">analytics</tspan></text>'
+          f'<text x="{W - 40}" y="52" font-family="{MONO}" font-size="12" fill="{FAINT}" text-anchor="end">last 365 days · updated {esc(S["generated"])}</text>')
+
+    # KPI tiles: one headline number each
+    tiles = [("Contributions", f"{total:,}", f"{S['all_time']:,} all-time"),
+             ("Public commits", f"{mix['commits']:,}", f"{mix['prs']:,} pull requests"),
+             ("Private", f"{mix['private']:,}", "work & private repos"),
+             ("Active days", f"{active}", f"{round(100 * active / max(len(days), 1))}% of the year"),
+             ("Best streak", f"{longest}d", f"current {cur}d")]
+    tw, gap, ty = (W - 80 - 4 * 14) / 5, 14, 76
+    for i, (lab, val, sub) in enumerate(tiles):
+        x = 40 + i * (tw + gap)
+        b += (f'<rect x="{x:.1f}" y="{ty}" width="{tw:.1f}" height="100" rx="16" fill="rgba(245,243,239,0.03)" stroke="{LINE2}"/>'
+              f'<text x="{x + 20:.1f}" y="{ty + 30}" font-family="{MONO}" font-size="11" letter-spacing="1.6" fill="{FAINT}">{esc(lab.upper())}</text>'
+              f'<text x="{x + 20:.1f}" y="{ty + 68}" font-family="{DISPLAY}" font-weight="700" font-size="34" fill="{TEXT}">{esc(val)}</text>'
+              f'<text x="{x + 20:.1f}" y="{ty + 88}" font-family="{MONO}" font-size="11" fill="{DIM}">{esc(sub)}</text>')
+
+    # contributions by month (vertical bars, one hue)
+    months = monthly(days)
+    px, py, pw, ph = 40, 196, 740, 260
+    b += panel(px, py, pw, ph, "Contributions by month")
+    vmax = max(c for _, c in months) or 1
+    step = nice_step(vmax)
+    top = step * math.ceil(vmax / step)
+    gx0, gx1, gy0, gy1 = px + 62, px + pw - 22, py + 56, py + ph - 40
+    for k in range(0, int(top / step) + 1):
+        v = k * step
+        yy = gy1 - (gy1 - gy0) * v / top
+        b += (f'<line x1="{gx0}" y1="{yy:.1f}" x2="{gx1}" y2="{yy:.1f}" stroke="{LINE if k else LINE2}"/>'
+              f'<text x="{gx0 - 10}" y="{yy + 4:.1f}" font-family="{MONO}" font-size="10.5" fill="{FAINT}" text-anchor="end">{int(v):,}</text>')
+    slot = (gx1 - gx0) / len(months)
+    bw = slot * 0.58
+    peak = max(range(len(months)), key=lambda i: months[i][1])
+    for i, (m, c) in enumerate(months):
+        x = gx0 + i * slot + (slot - bw) / 2
+        hgt = (gy1 - gy0) * c / top
+        if c:
+            b += f'<path d="{bar_up(x, gy1 - hgt, bw, hgt)}" fill="{VIOLET}"/>'
+        b += f'<text x="{x + bw / 2:.1f}" y="{gy1 + 20}" font-family="{MONO}" font-size="11" fill="{DIM}" text-anchor="middle">{m}</text>'
+        if i in (peak, len(months) - 1):
+            b += f'<text x="{x + bw / 2:.1f}" y="{gy1 - hgt - 8:.1f}" font-family="{MONO}" font-size="11.5" font-weight="700" fill="{TEXT}" text-anchor="middle">{c:,}</text>'
+
+    # by weekday (horizontal bars, every value labelled: the image has no table view)
+    wx, wy, ww, wh = 800, 196, 360, 260
+    names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    wd = [0] * 7
+    for d, c in days:
+        wd[dt.date.fromisoformat(d).weekday()] += c
+    busiest = max(range(7), key=lambda i: wd[i])
+    b += panel(wx, wy, ww, wh, "By weekday", f"busiest: {names[busiest]}")
+    bx0, bx1 = wx + 62, wx + ww - 70
+    rowh = (wh - 64) / 7
+    for i, c in enumerate(wd):
+        yy = wy + 52 + i * rowh
+        bl = (bx1 - bx0) * c / (max(wd) or 1)
+        b += f'<text x="{wx + 22}" y="{yy + rowh / 2 + 4:.1f}" font-family="{MONO}" font-size="11.5" fill="{DIM}">{names[i]}</text>'
+        if c:
+            b += f'<path d="{bar_right(bx0, yy + 6, bl, rowh - 12)}" fill="{CYAN}"/>'
+        b += f'<text x="{bx0 + bl + 8:.1f}" y="{yy + rowh / 2 + 4:.1f}" font-family="{MONO}" font-size="11.5" fill="{TEXT}">{c:,}</text>'
+
+    # languages (named rows; GitHub's language colour marks identity, never alone)
+    lx, ly, lw, lh = 40, 476, 360, 244
+    b += panel(lx, ly, lw, lh, "Languages", "public repos · by size")
+    ltot = sum(v for _, v, _ in S["langs"]) or 1
+    top6 = S["langs"][:6]
+    lmax = top6[0][1] if top6 else 1
+    for i, (name, v, color) in enumerate(top6):
+        yy = ly + 56 + i * 30
+        pct = 100 * v / ltot
+        b += (f'<text x="{lx + 22}" y="{yy + 14}" font-family="{SANS}" font-size="13" fill="{TEXT}">{esc(name)}</text>'
+              f'<path d="{bar_right(lx + 150, yy + 4, max(3, 130 * v / lmax), 12)}" fill="{color}"/>'
+              f'<text x="{lx + lw - 22}" y="{yy + 14}" font-family="{MONO}" font-size="11.5" fill="{DIM}" text-anchor="end">{pct:.1f}%</text>')
+
+    # year over year
+    yx, yy0, yw, yh = 420, 476, 360, 244
+    b += panel(yx, yy0, yw, yh, "Year over year")
+    per = S["per_year"]
+    ymax = max((c for _, c in per), default=1) or 1
+    gx0, gx1, gt, gb = yx + 30, yx + yw - 30, yy0 + 70, yy0 + yh - 40
+    slot = (gx1 - gx0) / max(len(per), 1)
+    bw = min(48, slot * 0.5)
+    b += f'<line x1="{gx0}" y1="{gb}" x2="{gx1}" y2="{gb}" stroke="{LINE2}"/>'
+    for i, (yr, c) in enumerate(per):
+        x = gx0 + i * slot + (slot - bw) / 2
+        hgt = (gb - gt) * c / ymax
+        if c:
+            b += f'<path d="{bar_up(x, gb - hgt, bw, hgt)}" fill="{VIOLET}"/>'
+        b += (f'<text x="{x + bw / 2:.1f}" y="{gb - hgt - 8:.1f}" font-family="{MONO}" font-size="11.5" font-weight="700" fill="{TEXT}" text-anchor="middle">{c:,}</text>'
+              f'<text x="{x + bw / 2:.1f}" y="{gb + 20}" font-family="{MONO}" font-size="11" fill="{DIM}" text-anchor="middle">{yr}</text>')
+
+    # what the activity is made of
+    mx, my, mw, mh = 800, 476, 360, 244
+    b += panel(mx, my, mw, mh, "Contribution mix")
+    parts = [("Private repos", mix["private"]), ("Public commits", mix["commits"]), ("New repos", mix["repos"]),
+             ("Pull requests", mix["prs"]), ("Issues", mix["issues"]), ("Code reviews", mix["reviews"])]
+    rest = total - sum(v for _, v in parts)
+    if rest > 0:
+        parts.append(("Other", rest))
+    parts = [p for p in parts if p[1]][:6]
+    pmax = max((v for _, v in parts), default=1) or 1
+    for i, (name, v) in enumerate(parts):
+        yy = my + 56 + i * 30
+        b += (f'<text x="{mx + 22}" y="{yy + 14}" font-family="{SANS}" font-size="13" fill="{TEXT}">{esc(name)}</text>'
+              f'<path d="{bar_right(mx + 140, yy + 4, max(3, 130 * v / pmax), 12)}" fill="{CYAN}"/>'
+              f'<text x="{mx + mw - 22}" y="{yy + 14}" font-family="{MONO}" font-size="11.5" fill="{DIM}" text-anchor="end">{v:,}</text>')
+
+    title = (f"GitHub analytics, last 365 days: {total:,} contributions ({mix['private']:,} in private repos, {mix['commits']:,} public commits, "
+             f"{mix['prs']:,} pull requests), {active} active days, best streak {longest} days. Busiest month "
+             f"{months[peak][0]} ({months[peak][1]:,}); busiest weekday {names[busiest]}. "
+             f"Top languages: {', '.join(n for n, _, _ in top6)}. Per year: {', '.join(f'{y} {c:,}' for y, c in per)}.")
+    write("analytics.svg", svg_doc(W, H, b, defs, "", title))
+
+
 # --------------------------------------------------------------------------- static cards
 def build_title(name, label):
     W, H = 1200, 64
@@ -801,6 +959,7 @@ def build_static():
     build_title("experience", "Experience")
     build_title("certifications", "Certifications")
     build_title("stack", "Tech stack")
+    build_title("analytics", "GitHub analytics")
     build_title("community", "Community & speaking")
     build_title("connect", "Let's connect")
     build_button("portfolio", "Portfolio", ICONS_UI["portfolio"], accent=True)
@@ -832,3 +991,4 @@ if __name__ == "__main__":
         build_header(S)
         build_neofetch(S)
         build_city(S)
+        build_analytics(S)
