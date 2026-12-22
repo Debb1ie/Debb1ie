@@ -56,7 +56,7 @@
 <img src="assets/title-stack.svg" width="100%" alt="Tech stack">
 
 <p align="center">
-<img src="assets/stack.svg" width="100%" alt="Tech stack: Claude API, LangChain and LangGraph, Ollama, Hugging Face, MCP, RAG, PyTorch, TensorFlow, scikit-learn, GNNs, Python, TypeScript, JavaScript, PHP, Rust, Go, Next.js, React, Node.js, FastAPI, Laravel, Flutter, Astro, Tailwind, PostgreSQL, Supabase, Docker, Vercel, AWS, Google Cloud, Soroban, Sui Move, Figma, Git.">
+<img src="assets/stack.svg" width="100%" alt="Tech stack, about 90 tools. AI and LLM: Claude API, OpenAI, Gemini, Meta Model API, Groq, Ollama, LangChain, LangGraph, CrewAI, Hermes Agent, MCP, RAG. ML: PyTorch, TensorFlow, scikit-learn, Diffusers, GNNs, Transformers, MLflow. Languages: Python, TypeScript, JavaScript, Java, Dart, PHP, Rust, C#, C++, SQL, Motoko, Move. Frameworks: Next.js, React, Node.js, Express, FastAPI, Flask, Laravel, Astro, React Native, Flutter, Tailwind, Three.js, GSAP. Cloud: Vercel, AWS Bedrock, Google Cloud, Azure, Docker, OpenTelemetry, Grafana. Databases: PostgreSQL, Neon, Supabase, MySQL, MongoDB, ChromaDB, Drizzle, Prisma. Also PayPal APIs, Vitest, Playwright, Pandas, BigQuery, Power BI, Soroban, Sui, ICP, Figma and GitHub Copilot.">
 </p>
 
 <img src="assets/title-community.svg" width="100%" alt="Community and speaking">

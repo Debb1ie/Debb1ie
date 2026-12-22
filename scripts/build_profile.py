@@ -690,38 +690,69 @@ def icon_path(slug):
 
 
 STACK = [
-    ("AI & LLM", [("anthropic", "Claude API"), ("langchain", "LangChain / LangGraph"), ("ollama", "Ollama"), ("huggingface", "Hugging Face"), (None, "MCP"), (None, "RAG")]),
-    ("ML", [("pytorch", "PyTorch"), ("tensorflow", "TensorFlow"), ("scikitlearn", "scikit-learn"), (None, "GNNs · GAT")]),
-    ("Languages", [("python", "Python"), ("typescript", "TypeScript"), ("javascript", "JavaScript"), ("php", "PHP"), ("rust", "Rust"), ("go", "Go")]),
-    ("Frameworks", [("nextdotjs", "Next.js"), ("react", "React 19"), ("nodedotjs", "Node.js"), ("fastapi", "FastAPI"), ("laravel", "Laravel"), ("flutter", "Flutter"), ("astro", "Astro"), ("tailwindcss", "Tailwind")]),
-    ("Data & Cloud", [("postgresql", "PostgreSQL"), ("supabase", "Supabase"), ("docker", "Docker"), ("vercel", "Vercel"), (None, "AWS"), ("googlecloud", "Google Cloud")]),
-    ("Web3 & Design", [("stellar", "Soroban"), ("sui", "Sui Move"), ("figma", "Figma"), ("git", "Git")]),
+    ("AI & LLM", [("anthropic", "Claude API"), (None, "OpenAI API"), ("googlegemini", "Gemini API"), ("meta", "Meta Model API"), (None, "Groq"),
+                  ("ollama", "Ollama"), ("langchain", "LangChain"), ("langchain", "LangGraph"), ("crewai", "CrewAI"), (None, "Hermes Agent"),
+                  ("modelcontextprotocol", "MCP"), (None, "RAG"), (None, "Tool calling"), (None, "Structured outputs"), (None, "Agent orchestration")]),
+    ("ML & GenAI", [("pytorch", "PyTorch"), ("tensorflow", "TensorFlow"), ("scikitlearn", "scikit-learn"), ("huggingface", "Diffusers"),
+                    (None, "GNNs · GAT"), (None, "Transformers"), (None, "Time-series forecasting"), (None, "WhisperX"), ("mlflow", "MLflow")]),
+    ("Languages", [("python", "Python"), ("typescript", "TypeScript"), ("javascript", "JavaScript"), ("openjdk", "Java"), ("dart", "Dart"),
+                   ("php", "PHP"), ("rust", "Rust"), (None, "C#"), ("cplusplus", "C++"), (None, "SQL"), ("html5", "HTML"), ("css", "CSS"),
+                   ("internetcomputer", "Motoko"), ("sui", "Move")]),
+    ("Frameworks", [("nextdotjs", "Next.js"), ("react", "React 19"), ("nodedotjs", "Node.js"), ("express", "Express"), ("fastapi", "FastAPI"),
+                    ("flask", "Flask"), ("laravel", "Laravel"), ("astro", "Astro"), ("react", "React Native"), ("flutter", "Flutter"),
+                    ("tailwindcss", "Tailwind v4"), ("threedotjs", "Three.js / R3F"), ("gsap", "GSAP"), ("zod", "Zod")]),
+    ("Cloud & Infra", [("vercel", "Vercel"), (None, "AWS · Bedrock"), ("googlecloud", "Google Cloud"), (None, "Azure"), ("docker", "Docker"),
+                       ("github", "GitHub Pages"), ("opentelemetry", "OpenTelemetry"), ("grafana", "Grafana Cloud")]),
+    ("Databases", [("postgresql", "PostgreSQL"), ("neon", "Neon"), ("supabase", "Supabase"), ("mysql", "MySQL"), ("mongodb", "MongoDB"),
+                   (None, "ChromaDB"), ("drizzle", "Drizzle ORM"), ("prisma", "Prisma")]),
+    ("APIs & Testing", [("paypal", "PayPal REST APIs"), ("telegram", "Telegram Bot API"), ("ffmpeg", "FFmpeg"), ("vitest", "Vitest"), (None, "Playwright")]),
+    ("Data", [("pandas", "Pandas"), ("numpy", "NumPy"), ("googlebigquery", "BigQuery"), ("looker", "Looker"), (None, "Power BI"),
+              (None, "Alteryx"), ("knime", "KNIME"), ("jupyter", "Jupyter")]),
+    ("Web3", [("stellar", "Soroban (Stellar)"), ("sui", "Sui Move"), ("internetcomputer", "Internet Computer")]),
+    ("Design & Tools", [("figma", "Figma"), (None, "Canva"), ("git", "Git"), ("github", "GitHub"), ("githubcopilot", "GitHub Copilot"), ("vite", "Vite")]),
 ]
 
 
+def stack_layout(tools, x0, x1):
+    """Place chips left to right, wrapping inside [x0, x1]. Returns [(x, line, slug, label, w)] and the line count."""
+    out, x, line = [], x0, 0
+    for slug, label in tools:
+        has = bool(slug) and (SRC / "icons" / f"{slug}.svg").exists()
+        w = len(label) * 7.3 + (52 if has else 28)
+        if x + w > x1 and x > x0:
+            x, line = x0, line + 1
+        out.append((x, line, slug if has else None, label, w))
+        x += w + 8
+    return out, line + 1
+
+
 def build_stack():
-    W = 1200
-    rowh = 58
-    H = 40 + len(STACK) * rowh + 20
+    W, X0, X1 = 1200, 210, 1160
+    LH, PAD = 40, 18
+    rows = [(cat,) + stack_layout(tools, X0, X1) for cat, tools in STACK]
+    H = 28 + sum(n * LH + PAD * 2 for _, _, n in rows) + 12
     defs, frame = card_bg(W, H, uid="s")
     b = frame
-    for r, (cat, tools) in enumerate(STACK):
-        y = 40 + r * rowh
-        b += f'<text x="40" y="{y + 24}" font-family="{MONO}" font-size="12" letter-spacing="1.6" fill="{DIM}">{esc(cat.upper())}</text>'
-        x = 220
-        for slug, label in tools:
-            w = len(label) * 7.6 + (58 if slug else 30)
-            b += f'<rect x="{x}" y="{y + 4}" width="{w:.1f}" height="34" rx="17" fill="rgba(245,243,239,0.035)" stroke="{LINE2}"/>'
-            tx = x + 15
-            if slug and (SRC / "icons" / f"{slug}.svg").exists():
+    total = sum(len(t) for _, t in STACK)
+    y = 28
+    for r, (cat, chips, n) in enumerate(rows):
+        y += PAD
+        b += f'<text x="40" y="{y + 22}" font-family="{MONO}" font-size="12" letter-spacing="1.6" fill="{DIM}">{esc(cat.upper())}</text>'
+        b += f'<text x="40" y="{y + 40}" font-family="{MONO}" font-size="11" fill="{FAINT}">{len(chips)} tools</text>'
+        for x, line, slug, label, w in chips:
+            cy = y + line * LH
+            b += f'<rect x="{x:.1f}" y="{cy + 2}" width="{w:.1f}" height="32" rx="16" fill="rgba(245,243,239,0.035)" stroke="{LINE2}"/>'
+            tx = x + 14
+            if slug:
                 d, color = icon_path(slug)
-                b += f'<g transform="translate({x + 13} {y + 12}) scale(0.75)"><path d="{d}" fill="{color}"/></g>'
-                tx = x + 40
-            b += f'<text x="{tx}" y="{y + 26}" font-family="{SANS}" font-size="14" fill="{TEXT}">{esc(label)}</text>'
-            x += w + 9
-        if r < len(STACK) - 1:
-            b += f'<line x1="40" y1="{y + rowh - 6}" x2="{W - 40}" y2="{y + rowh - 6}" stroke="{LINE}"/>'
-    write("stack.svg", svg_doc(W, H, b, defs, "", "Tech stack: Claude API, LangGraph, PyTorch, Python, TypeScript, Next.js, Laravel, PostgreSQL, Docker and more"))
+                b += f'<g transform="translate({x + 12:.1f} {cy + 9}) scale(0.75)"><path d="{d}" fill="{color}"/></g>'
+                tx = x + 37
+            b += f'<text x="{tx:.1f}" y="{cy + 23}" font-family="{SANS}" font-size="13.5" fill="{TEXT}">{esc(label)}</text>'
+        y += n * LH + PAD
+        if r < len(rows) - 1:
+            b += f'<line x1="40" y1="{y}" x2="{W - 40}" y2="{y}" stroke="{LINE}"/>'
+    labels = ", ".join(l for _, t in STACK for _, l in t)
+    write("stack.svg", svg_doc(W, H, b, defs, "", f"Tech stack ({total} tools): {labels}"))
 
 
 def build_community():

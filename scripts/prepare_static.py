@@ -80,6 +80,10 @@ ICONS = ["python", "typescript", "javascript", "php", "rust", "go", "anthropic",
          "tensorflow", "scikitlearn", "huggingface", "ollama", "nextdotjs", "react", "nodedotjs", "fastapi",
          "laravel", "flutter", "astro", "tailwindcss", "postgresql", "supabase", "docker", "vercel",
          "googlecloud", "figma", "git", "githubcopilot", "stellar", "sui"]
+ICONS += ["googlegemini", "meta", "crewai", "modelcontextprotocol", "mlflow", "pandas", "numpy", "jupyter", "openjdk", "dart",
+          "cplusplus", "html5", "css", "express", "flask", "threedotjs", "gsap", "zod", "vite", "github", "opentelemetry",
+          "grafana", "mysql", "mongodb", "drizzle", "prisma", "paypal", "telegram", "ffmpeg", "vitest", "googlebigquery",
+          "looker", "knime", "internetcomputer", "neon"]
 for slug in ICONS:
     try:
         (SRC / "icons" / f"{slug}.svg").write_bytes(fetch(f"https://cdn.simpleicons.org/{slug}"))
