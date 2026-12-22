@@ -729,8 +729,8 @@ def build_community():
     defs, frame = card_bg(W, H, uid="m", glow=ORANGE, glow2=VIOLET)
     b = frame
     big = [("President", "DEVCON Manila", "Feb 2025 — now"),
-           ("COO", "AWS User Group BuildHers+ PH", "2025 — 2026"),
-           ("Lead Mentor", "SUI Code Camp · SHEisDEVCON", "100+ students")]
+           ("COO · Alumni", "AWS User Group BuildHers+ PH", "Mar 2025 — Jan 2026"),
+           ("Lead Mentor", "SUI Code Camp · SHEisDEVCON", "Mar 2026 · 100+ students")]
     for k, (t, o, m) in enumerate(big):
         x = 40 + k * 380
         b += (f'<text x="{x}" y="78" font-family="{DISPLAY}" font-weight="700" font-size="26" fill="{TEXT}">{esc(t)}</text>'
@@ -742,7 +742,7 @@ def build_community():
                                  "Stack Up Build AI", "iThink Hackathon · PH Blockchain Week", "ICP Hack the North mentor", "AWS Community Day PH"],
                        W - 80, h=30, size=13, color=DIM)
     b += row
-    write("community.svg", svg_doc(W, H, b, defs, "", "Community: President of DEVCON Manila, COO of AWS User Group BuildHers+ PH, SUI Code Camp lead mentor, speaker"))
+    write("community.svg", svg_doc(W, H, b, defs, "", "Community: President of DEVCON Manila, former COO (alumni) of AWS User Group BuildHers+ PH, SUI Code Camp lead mentor, speaker"))
 
 
 def build_footer():

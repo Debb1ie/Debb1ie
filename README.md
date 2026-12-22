@@ -62,7 +62,7 @@
 <img src="assets/title-community.svg" width="100%" alt="Community and speaking">
 
 <p align="center">
-<img src="assets/community.svg" width="100%" alt="Community: President of DEVCON Manila, COO of AWS User Group BuildHers+ Philippines, SUI Code Camp lead mentor. Talks: AI in Education at CS Expo, GDGoC PLM EmpowHER, LITS keynote, The Secure Developer, Stack Up Build AI, iThink Hackathon, ICP Hack the North mentor, AWS Community Day PH.">
+<img src="assets/community.svg" width="100%" alt="Community: President of DEVCON Manila, alumni and former COO of AWS User Group BuildHers+ Philippines (Mar 2025 – Jan 2026), SUI Code Camp lead mentor. Talks: AI in Education at CS Expo, GDGoC PLM EmpowHER, LITS keynote, The Secure Developer, Stack Up Build AI, iThink Hackathon, ICP Hack the North mentor, AWS Community Day PH.">
 </p>
 
 <img src="assets/title-connect.svg" width="100%" alt="Let's connect">
