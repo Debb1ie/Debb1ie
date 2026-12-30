@@ -59,7 +59,7 @@ av = im.crop((int(w0 * .16), int(h0 * .02), int(w0 * .84), int(h0 * .02) + int(w
 av.resize((240, 240), Image.LANCZOS).save(SRC / "avatar.jpg", "JPEG", quality=82, optimize=True)
 
 # ---------------------------------------------------------------- project screenshots
-for slug in ("hydrosentinel", "pactpop", "lens", "ventie", "pinkbooth", "claude-foundations-reviewer"):
+for slug in ("hydrosentinel", "pactpop", "lens", "ventie", "pinkbooth", "claude-foundations-reviewer", "petalreach"):
     p = next((shots_dir / f"{slug}{ext}" for ext in (".webp", ".jpg", ".png") if (shots_dir / f"{slug}{ext}").exists()))
     Image.open(p).convert("RGB").resize((560, 350), Image.LANCZOS).save(SRC / "shots" / f"{slug}.jpg", "JPEG", quality=74, optimize=True)
 

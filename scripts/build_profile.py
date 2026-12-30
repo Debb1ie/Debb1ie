@@ -753,6 +753,36 @@ def build_projects():
         write(f"project-{slug}.svg", svg_doc(W, H, b, defs, "", f"{name} — {desc} ({url})"))
 
 
+# The newest project gets a wide card above the grid.
+LATEST = ("petalreach", "Petalreach", "3D BROWSER RPG · NEW",
+          "A 3D fantasy adventure that opens in a browser tab, with nothing to install. Take quests, fight bosses, craft gear, build a house, and ride or fly between lands.",
+          [("10", "lands"), ("96", "monsters and bosses"), ("59", "quests")],
+          ["Three.js", "WebGL", "Node.js", "Web Workers"], "debb1ie.github.io/petalreach-play")
+
+
+def build_latest():
+    slug, name, tag, desc, stats, stack, url = LATEST
+    W, H, iw, ih = 1200, 410, 611, 382
+    defs, frame = card_bg(W, H, uid="l")
+    shot = b64(SRC / "shots" / f"{slug}.jpg", "image/jpeg")
+    defs += f'<clipPath id="latestclip"><rect x="14" y="14" width="{iw}" height="{ih}" rx="14"/></clipPath>'
+    x = iw + 50
+    b = frame + (f'<image href="{shot}" x="14" y="14" width="{iw}" height="{ih}" preserveAspectRatio="xMidYMid slice" clip-path="url(#latestclip)"/>'
+                 f'<rect x="14" y="14" width="{iw}" height="{ih}" rx="14" fill="none" stroke="{LINE}"/>')
+    b += f'<text x="{x}" y="60" font-family="{MONO}" font-size="12.5" letter-spacing="1.6" fill="{DIM}">{esc(tag)}</text>'
+    b += f'<text x="{x}" y="108" font-family="{DISPLAY}" font-weight="700" font-size="40" letter-spacing="-1" fill="{TEXT}">{esc(name)}</text>'
+    for k, ln in enumerate(wrap(desc, 58)):
+        b += f'<text x="{x}" y="{146 + k * 24}" font-family="{SANS}" font-size="16.5" fill="{DIM}">{esc(ln)}</text>'
+    sx = x
+    for n, label in stats:
+        b += f'<text x="{sx}" y="268" font-family="{DISPLAY}" font-weight="700" font-size="30" fill="{TEXT}">{n}</text>'
+        b += f'<text x="{sx}" y="290" font-family="{SANS}" font-size="13.5" fill="{DIM}">{esc(label)}</text>'
+        sx += max(110, len(label) * 8 + 36)
+    row, _ = chips_row(x, 334, stack, W - 150, h=28, size=12.5, font=MONO, cw=7.8, pad=12, color=DIM)
+    b += row + f'<text x="{W - 34}" y="353" font-family="{MONO}" font-size="14" fill="{TEXT}" text-anchor="end">play ↗</text>'
+    write(f"project-{slug}.svg", svg_doc(W, H, b, defs, "", f"{name} — {desc} ({url})"))
+
+
 def build_research():
     W, H = 1200, 330
     defs, frame = card_bg(W, H, uid="r", glow=CYAN, glow2=VIOLET)
@@ -969,6 +999,7 @@ def build_static():
     build_button("resume", "Resume", ICONS_UI["resume"])
     build_button("articles", "Tutorials Dojo articles", ICONS_UI["articles"])
     build_projects()
+    build_latest()
     build_research()
     build_experience()
     build_certs()

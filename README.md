@@ -27,6 +27,9 @@
 <img src="assets/title-projects.svg" width="100%" alt="Featured projects">
 
 <p align="center">
+<a href="https://debb1ie.github.io/petalreach-play/"><img src="assets/project-petalreach.svg" width="100%" alt="Petalreach — a 3D fantasy RPG that runs in the browser, built with Three.js: 10 lands, 96 monsters and bosses, 59 quests"></a>
+</p>
+<p align="center">
 <a href="https://hydrosentinel-plum.vercel.app"><img src="assets/project-hydrosentinel.svg" width="49%" alt="HydroSentinel — verifiable flood early-warning agent, Meta Global AI Developer Hackathon 2026"></a>
 <a href="https://pact-pop.vercel.app"><img src="assets/project-pactpop.svg" width="49%" alt="PactPop — AI agents and PayPal for freelancers and small agencies, PayPal AI Hackathon"></a>
 </p>
@@ -39,7 +42,7 @@
 <a href="https://claude-foundations-reviewer.vercel.app/home"><img src="assets/project-claude-foundations-reviewer.svg" width="49%" alt="Claude Certified Exams Reviewer — practice exams for Claude Architect Foundations, Developer and Professional"></a>
 </p>
 
-<p align="center"><a href="https://prec1ous-manucom.vercel.app/projects">See all 31 projects on my portfolio →</a></p>
+<p align="center"><a href="https://prec1ous-manucom.vercel.app/projects">See all 33 projects on my portfolio →</a></p>
 
 <img src="assets/title-research.svg" width="100%" alt="Peer-reviewed research">
 
